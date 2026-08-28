@@ -7,6 +7,7 @@ const CSV_PATHS = [
   './data/2024.csv',
   './data/2023.csv',
   './data/2022.csv',
+  './data/2021.csv',
 ]
 
 const MONTHS = [
