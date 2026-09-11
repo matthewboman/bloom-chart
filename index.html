@@ -38,6 +38,15 @@
           <select id="year-select"></select>
         </label>
 
+        <label id="sort-control" class="sort-control">
+          <span>Sort</span>
+
+          <span class="sort-toggle-row">
+            <input id="sort-toggle" type="checkbox">
+            Alphabetical
+          </span>
+        </label>
+
         <label id="flower-control" hidden>
           Flower
           <select id="flower-select"></select>
@@ -46,8 +55,21 @@
     </header>
 
     <div id="status" class="status" aria-live="polite"></div>
+
     <div id="flower-view-header" class="flower-view-header" hidden>
-      <h2 id="flower-view-name"></h2>
+      <div class="flower-view-title">
+        <h2 id="flower-view-name"></h2>
+
+        <a
+          id="flower-view-link"
+          class="flower-view-link"
+          target="_blank"
+          rel="noopener noreferrer"
+          hidden
+        >
+          Flower link
+        </a>
+      </div>
 
       <button id="back-to-flowers" type="button">
         Back to all flowers

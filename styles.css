@@ -108,13 +108,47 @@ select {
   min-width: 15rem;
 }
 
+.sort-control {
+  min-width: 8rem;
+}
+
+.sort-toggle-row {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  height: 2.5rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.controls .sort-toggle-row input {
+  width: 1rem;
+  min-width: 1rem;
+  height: 1rem;
+  margin: 0;
+  padding: 0;
+}
+
 .flower-view-header {
   margin-bottom: 1rem;
 }
 
+.flower-view-title {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  margin-bottom: 0.35rem;
+}
+
 .flower-view-header h2 {
-  margin: 0 0 0.35rem;
+  margin: 0;
   font-size: 1.5rem;
+}
+
+.flower-view-link {
+  color: #184f8c;
+  font-size: 0.875rem;
+  font-weight: 700;
 }
 
 #back-to-flowers {
@@ -193,12 +227,16 @@ select {
   top: 0;
   left: 0;
   z-index: 10;
-  width: calc(var(--label-width) + (48 * var(--period-width)));
+  width: calc(
+    var(--label-width) +
+    (48 * var(--period-width))
+  );
   height: var(--row-height);
   pointer-events: none;
   content: "";
-  box-shadow: 0 -0.4rem 0.55rem -0.3rem rgb(0 0 0 / 25%),
-              0 0.45rem 0.55rem -0.25rem rgb(0 0 0 / 35%);
+  box-shadow:
+    0 -0.4rem 0.55rem -0.3rem rgb(0 0 0 / 25%),
+    0 0.45rem 0.55rem -0.25rem rgb(0 0 0 / 35%);
 }
 
 .sticky-column {

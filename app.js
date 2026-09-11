@@ -1,4 +1,3 @@
-
 /*
  * Constants
  */
@@ -26,18 +25,19 @@ const MONTHS = [
 ]
 
 const PERIOD_COLUMNS = MONTHS.flatMap(month =>
-  [ 1, 2, 3, 4 ].map(period => `${month.key}_${period}`)
+  [1, 2, 3, 4].map(period => `${month.key}_${period}`)
 )
 
 /*
  * Application state
  */
 const state = {
-  datasets:       new Map(),
-  search:         '',
-  selectedYear:   null,
-  selectedFlower: null,
-  view:           'year',
+  datasets:           new Map(),
+  search:             '',
+  selectedYear:       null,
+  selectedFlower:     null,
+  sortAlphabetically: false,
+  view:               'year',
 }
 
 const elements = {
@@ -50,7 +50,10 @@ const elements = {
   flowerSearch:      document.querySelector('#flower-search'),
   flowerSelect:      document.querySelector('#flower-select'),
   flowerViewHeader:  document.querySelector('#flower-view-header'),
+  flowerViewLink:    document.querySelector('#flower-view-link'),
   flowerViewName:    document.querySelector('#flower-view-name'),
+  sortControl:       document.querySelector('#sort-control'),
+  sortToggle:        document.querySelector('#sort-toggle'),
   status:            document.querySelector('#status'),
   viewSelect:        document.querySelector('#view-select'),
   yearControl:       document.querySelector('#year-control'),
@@ -90,6 +93,7 @@ function addFlowerLabel(grid, flower, rowIndex) {
     const nativeMarker       = document.createElement('span')
     nativeMarker.className   = 'native-marker'
     nativeMarker.textContent = 'Native'
+
     nameWrapper.append(nativeMarker)
   }
 
@@ -97,6 +101,7 @@ function addFlowerLabel(grid, flower, rowIndex) {
   historyButton.type        = 'button'
   historyButton.className   = 'flower-history-button'
   historyButton.textContent = 'All years'
+
   historyButton.setAttribute(
     'aria-label',
     `View ${flower.name} across all years`
@@ -126,8 +131,9 @@ function addHeaders(grid, rowLabel) {
   MONTHS.forEach((month, monthIndex) => {
     const header            = document.createElement('div')
     header.className        = 'grid-cell month-header'
-    header.style.gridColumn = `span 4`
+    header.style.gridColumn = 'span 4'
     header.textContent      = month.label
+
     header.style.setProperty('--month-index', monthIndex)
 
     grid.append(header)
@@ -135,6 +141,7 @@ function addHeaders(grid, rowLabel) {
 
   const periodCorner     = document.createElement('div')
   periodCorner.className = 'grid-cell period-corner sticky-column'
+
   periodCorner.setAttribute('aria-hidden', 'true')
 
   grid.append(periodCorner)
@@ -144,6 +151,7 @@ function addHeaders(grid, rowLabel) {
       const cell       = document.createElement('div')
       cell.className   = 'grid-cell period-header'
       cell.textContent = period
+
       cell.style.setProperty('--month-index', monthIndex)
 
       if (period === 1) {
@@ -168,6 +176,7 @@ function addPeriodCells(
 
       cell.className   = 'grid-cell bloom-cell'
       cell.dataset.row = rowIndex
+
       cell.style.setProperty('--month-index', monthIndex)
 
       if (period === 1) {
@@ -212,6 +221,7 @@ function addYearLabel(grid, year, flower, rowIndex) {
     const missingText       = document.createElement('span')
     missingText.className   = 'missing-label'
     missingText.textContent = 'No record'
+
     label.append(missingText)
   }
 
@@ -230,7 +240,9 @@ function createEmptyPeriods() {
 
 function createGrid() {
   const grid = document.createElement('div')
+
   grid.className = 'bloom-grid'
+
   return grid
 }
 
@@ -267,7 +279,7 @@ function getAllFlowers() {
     })
   })
 
-  return [ ...flowerMap.values() ].sort((a, b) =>
+  return [...flowerMap.values()].sort((a, b) =>
     a.name.localeCompare(b.name)
   )
 }
@@ -289,12 +301,15 @@ function getYears() {
 async function loadAllData() {
   setStatus('Loading bloom data...')
 
-  const datasets = await Promise.all(CSV_PATHS.map(loadCsv))
+  const datasets = await Promise.all(
+    CSV_PATHS.map(loadCsv)
+  )
 
-  datasets.sort((a, b) => b.year - a.year)
-          .forEach(dataset => {
-            state.datasets.set(dataset.year, dataset)
-          })
+  datasets
+    .sort((a, b) => b.year - a.year)
+    .forEach(dataset => {
+      state.datasets.set(dataset.year, dataset)
+    })
 
   const years = getYears()
 
@@ -306,6 +321,7 @@ async function loadAllData() {
 
   populateYearSelect()
   populateFlowerSelect()
+
   clearStatus()
   render()
 }
@@ -324,15 +340,22 @@ function loadCsv(path) {
           validateHeaders(results.meta.fields || [], path)
 
           if (results.errors.length > 0) {
-            const message = results.errors.map(error => error.message)
-                                          .join('; ')
+            const message = results.errors
+              .map(error => error.message)
+              .join('; ')
+
             throw new Error(message)
           }
 
-          const flowers = results.data.map(normalizeRow)
-                                      .filter(flower => flower.name)
+          const flowers = results.data
+            .map(normalizeRow)
+            .filter(flower => flower.name)
 
-          resolve({ year, path, flowers })
+          resolve({
+            year,
+            path,
+            flowers,
+          })
         } catch (error) {
           reject(error)
         }
@@ -378,8 +401,10 @@ function populateFlowerSelect() {
 
   flowers.forEach(flower => {
     const option = document.createElement('option')
-    option.value = flower.name
+
+    option.value       = flower.name
     option.textContent = flower.name
+
     elements.flowerSelect.append(option)
   })
 
@@ -395,8 +420,10 @@ function populateYearSelect() {
 
   getYears().forEach(year => {
     const option = document.createElement('option')
-    option.value = String(year)
+
+    option.value       = String(year)
     option.textContent = String(year)
+
     elements.yearSelect.append(option)
   })
 
@@ -407,10 +434,22 @@ function render() {
   elements.chartHeader.replaceChildren()
   elements.chart.replaceChildren()
 
-  elements.yearControl.hidden      = state.view !== 'year'
-  elements.flowerControl.hidden    = state.view !== 'flower'
-  elements.flowerViewHeader.hidden = state.view !== 'flower'
-  elements.flowerViewName.textContent = state.view === 'flower' ? state.selectedFlower : ''
+  elements.yearControl.hidden =
+    state.view !== 'year'
+
+  elements.sortControl.hidden =
+    state.view !== 'year'
+
+  elements.flowerControl.hidden =
+    state.view !== 'flower'
+
+  elements.flowerViewHeader.hidden =
+    state.view !== 'flower'
+
+  elements.flowerViewName.textContent =
+    state.view === 'flower'
+      ? state.selectedFlower
+      : ''
 
   if (state.view === 'year') {
     renderYearView()
@@ -428,6 +467,22 @@ function renderFlowerView() {
     return
   }
 
+  const selectedFlower = getAllFlowers().find(
+    flower =>
+      flower.normalizedName ===
+      normalizeFlowerName(state.selectedFlower)
+  )
+
+  if (selectedFlower?.link) {
+    elements.flowerViewLink.href   = selectedFlower.link
+    elements.flowerViewLink.hidden = false
+  } else {
+    elements.flowerViewLink.removeAttribute('href')
+    elements.flowerViewLink.hidden = true
+  }
+
+  clearStatus()
+
   const headerGrid = createGrid()
   const bodyGrid   = createGrid()
 
@@ -435,9 +490,17 @@ function renderFlowerView() {
 
   getYears().forEach((year, rowIndex) => {
     const dataset = state.datasets.get(year)
-    const flower  = findFlower(dataset, state.selectedFlower)
+    const flower  = findFlower(
+      dataset,
+      state.selectedFlower
+    )
 
-    addYearLabel(bodyGrid, year, flower, rowIndex)
+    addYearLabel(
+      bodyGrid,
+      year,
+      flower,
+      rowIndex
+    )
 
     addPeriodCells(
       bodyGrid,
@@ -452,10 +515,16 @@ function renderFlowerView() {
 }
 
 function renderYearView() {
-  const dataset = state.datasets.get(state.selectedYear)
+  const dataset = state.datasets.get(
+    state.selectedYear
+  )
 
   if (!dataset) {
-    setStatus(`No data found for ${state.selectedYear}`, true)
+    setStatus(
+      `No data found for ${state.selectedYear}`,
+      true
+    )
+
     return
   }
 
@@ -464,13 +533,39 @@ function renderYearView() {
 
   addHeaders(headerGrid, 'Flower')
 
-  const flowers = dataset.flowers.filter(flower =>
+  let flowers = dataset.flowers.filter(flower =>
     flower.normalizedName.includes(state.search)
   )
 
+  if (state.sortAlphabetically) {
+    flowers = [...flowers].sort((a, b) =>
+      a.name.localeCompare(b.name)
+    )
+  }
+
+  if (state.search) {
+    setStatus(
+      `${flowers.length} of ${dataset.flowers.length} flowers in ${state.selectedYear}`
+    )
+  } else {
+    setStatus(
+      `${dataset.flowers.length} flowers in ${state.selectedYear}`
+    )
+  }
+
   flowers.forEach((flower, rowIndex) => {
-    addFlowerLabel(bodyGrid, flower, rowIndex)
-    addPeriodCells(bodyGrid, flower.periods, false, rowIndex)
+    addFlowerLabel(
+      bodyGrid,
+      flower,
+      rowIndex
+    )
+
+    addPeriodCells(
+      bodyGrid,
+      flower.periods,
+      false,
+      rowIndex
+    )
   })
 
   elements.chartHeader.append(headerGrid)
@@ -479,7 +574,11 @@ function renderYearView() {
 
 function setStatus(message, isError = false) {
   elements.status.textContent = message
-  elements.status.classList.toggle('status-error', isError)
+
+  elements.status.classList.toggle(
+    'status-error',
+    isError
+  )
 }
 
 function validateHeaders(fields, path) {
@@ -490,7 +589,9 @@ function validateHeaders(fields, path) {
     ...PERIOD_COLUMNS,
   ]
 
-  const missingFields = requiredFields.filter(field => !fields.includes(field))
+  const missingFields = requiredFields.filter(
+    field => !fields.includes(field)
+  )
 
   if (missingFields.length > 0) {
     throw new Error(
@@ -500,7 +601,9 @@ function validateHeaders(fields, path) {
 }
 
 const handleFlowerSearch = debounce(event => {
-  state.search = normalizeFlowerName(event.target.value)
+  state.search = normalizeFlowerName(
+    event.target.value
+  )
 
   if (state.view === 'year') {
     render()
@@ -518,13 +621,18 @@ elements.chart.addEventListener('pointerover', event => {
 
   if (!cell) return
 
-  const row          = cell.dataset.row
-  const previousCell = event.relatedTarget?.closest?.('[data-row]')
+  const row = cell.dataset.row
+
+  const previousCell =
+    event.relatedTarget?.closest?.('[data-row]')
 
   if (previousCell?.dataset.row === row) return
 
-  elements.chart.querySelectorAll(`[data-row="${row}"]`)
-                .forEach(rowCell => rowCell.classList.add('row-hovered'))
+  elements.chart
+    .querySelectorAll(`[data-row="${row}"]`)
+    .forEach(rowCell =>
+      rowCell.classList.add('row-hovered')
+    )
 })
 
 elements.chart.addEventListener('pointerout', event => {
@@ -533,64 +641,104 @@ elements.chart.addEventListener('pointerout', event => {
   if (!cell) return
 
   const row = cell.dataset.row
-  const nextCell = event.relatedTarget?.closest?.('[data-row]')
+
+  const nextCell =
+    event.relatedTarget?.closest?.('[data-row]')
 
   if (nextCell?.dataset.row === row) return
 
   elements.chart
     .querySelectorAll(`[data-row="${row}"]`)
-    .forEach(rowCell => rowCell.classList.remove('row-hovered'))
+    .forEach(rowCell =>
+      rowCell.classList.remove('row-hovered')
+    )
 })
 
 // Back
 elements.backToFlowers.addEventListener('click', () => {
   state.view = 'year'
+
   elements.viewSelect.value = 'year'
+
   render()
 })
 
 // Search
-elements.flowerSearch.addEventListener('input', handleFlowerSearch)
+elements.flowerSearch.addEventListener(
+  'input',
+  handleFlowerSearch
+)
+
+// Sort
+elements.sortToggle.addEventListener('change', event => {
+  state.sortAlphabetically = event.target.checked
+
+  render()
+})
 
 // Selects
-elements.flowerSelect.addEventListener('change', event => {
-  state.selectedFlower = event.target.value
-  render()
-})
+elements.flowerSelect.addEventListener(
+  'change',
+  event => {
+    state.selectedFlower = event.target.value
 
-elements.viewSelect.addEventListener('change', event => {
-  state.view = event.target.value
-  render()
-})
+    render()
+  }
+)
 
-elements.yearSelect.addEventListener('change', event => {
-  state.selectedYear = Number(event.target.value)
-  render()
-})
+elements.viewSelect.addEventListener(
+  'change',
+  event => {
+    state.view = event.target.value
+
+    render()
+  }
+)
+
+elements.yearSelect.addEventListener(
+  'change',
+  event => {
+    state.selectedYear = Number(event.target.value)
+
+    render()
+  }
+)
 
 // Scrolling
-
 let syncingScroll = false
 
 elements.chartScroll.addEventListener('scroll', () => {
   if (syncingScroll) return
 
   syncingScroll = true
-  elements.chartHeaderScroll.scrollLeft = elements.chartScroll.scrollLeft
+
+  elements.chartHeaderScroll.scrollLeft =
+    elements.chartScroll.scrollLeft
+
   syncingScroll = false
 })
 
-elements.chartHeaderScroll.addEventListener('scroll', () => {
-  if (syncingScroll) return
+elements.chartHeaderScroll.addEventListener(
+  'scroll',
+  () => {
+    if (syncingScroll) return
 
-  syncingScroll = true
-  elements.chartScroll.scrollLeft = elements.chartHeaderScroll.scrollLeft
-  syncingScroll = false
-})
+    syncingScroll = true
+
+    elements.chartScroll.scrollLeft =
+      elements.chartHeaderScroll.scrollLeft
+
+    syncingScroll = false
+  }
+)
 
 
 // Run application
 loadAllData().catch(error => {
   console.error(error)
-  setStatus(`Unable to load bloom data: ${error.message}`, true)
+
+  setStatus(
+    `Unable to load bloom data: ${error.message}`,
+    true
+  )
 })
